@@ -1,5 +1,7 @@
 # BakuSpeed AI Chat Bot
 
+技術書典20向けの AI チャットボット構成のサンプルプロジェクトです。
+
 FastAPI + SQLModel + WebSocket で構成した AI チャットボットです。フロントエンドは Vite + React + TypeScript を使い、ビルド済みファイルを FastAPI の `/` から配信します。
 
 ## Stack
