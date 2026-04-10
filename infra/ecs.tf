@@ -59,6 +59,14 @@ resource "aws_ecs_task_definition" "app" {
         {
           name  = "OPENAI_MODEL"
           value = var.openai_model
+        },
+        {
+          name  = "OPENAI_REASONING_EFFORT"
+          value = var.openai_reasoning_effort
+        },
+        {
+          name  = "QDRANT_URL"
+          value = var.qdrant_url
         }
       ]
       secrets = [
@@ -69,6 +77,10 @@ resource "aws_ecs_task_definition" "app" {
         {
           name      = "OPENAI_API_KEY"
           valueFrom = aws_secretsmanager_secret.openai_api_key.arn
+        },
+        {
+          name      = "QDRANT_API_KEY"
+          valueFrom = aws_secretsmanager_secret.qdrant_api_key.arn
         }
       ]
       logConfiguration = {
@@ -86,12 +98,13 @@ resource "aws_ecs_task_definition" "app" {
 }
 
 resource "aws_ecs_service" "app" {
-  name                   = "${local.name_prefix}-service"
-  cluster                = aws_ecs_cluster.app.id
-  task_definition        = aws_ecs_task_definition.app.arn
-  desired_count          = var.desired_count
-  launch_type            = "FARGATE"
-  enable_execute_command = true
+  name                              = "${local.name_prefix}-service"
+  cluster                           = aws_ecs_cluster.app.id
+  task_definition                   = aws_ecs_task_definition.app.arn
+  desired_count                     = var.desired_count
+  launch_type                       = "FARGATE"
+  enable_execute_command            = true
+  health_check_grace_period_seconds = var.ecs_health_check_grace_period_seconds
 
   deployment_circuit_breaker {
     enable   = true

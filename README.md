@@ -19,6 +19,9 @@ FastAPI + SQLModel + WebSocket で構成した AI チャットボットです。
 - assistant 応答を WebSocket でストリーミング配信
 - assistant メッセージを Markdown で表示
 - TiDB にセッションとメッセージ履歴を保存
+- Managed Qdrant に RAG 文書を保存
+- `ruri-v3-310m` による埋め込みをアプリ内で常駐ロード
+- 直近 2 ターン (`user + assistant`) をもとに関連チャンクを検索して応答時のヒントに利用
 - OpenAI 互換 API を `.env` から切り替え可能
 - Cerebras は `OPENAI_BASE_URL=https://api.cerebras.ai/v1` で接続可能
 
@@ -34,7 +37,7 @@ uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
 
-ローカル開発は `compose.yml` の MySQL を使います。`.env` の初期値はそのままで接続できます。
+ローカル開発は `compose.yml` の MySQL を使います。RAG を使うには、`.env` に Managed Qdrant の `QDRANT_URL` を設定してください。
 
 Cerebras を使う場合の `.env` 例:
 
@@ -96,6 +99,28 @@ Response:
 - `assistant_done`
 - `error`
 
+### `POST /rag-documents`
+
+RAG 用の文章を登録します。入力文章は空行と句読点を優先して分割し、`ruri-v3-310m` で埋め込み化したうえで Qdrant に保存します。
+
+Request:
+
+```json
+{
+  "content": "RAG に入れたい文章",
+  "source": "docs/chapter-1.md"
+}
+```
+
+Response:
+
+```json
+{
+  "document_id": "8d77a05a95da4d5ebf3f31e9d2e5c612",
+  "chunk_count": 3
+}
+```
+
 ## Database Migrations
 
 ```bash
@@ -149,7 +174,8 @@ terraform plan
 1. `docker build` でイメージを作成
 2. ECR に push
 3. `infra/terraform.tfvars` に `database_url` と `openai_api_key` を設定
-4. `terraform apply`
-5. 出力された `acm_validation_records` を Cloudflare に追加
-6. 証明書の検証完了後に `terraform apply` を再実行
-7. Cloudflare の本番 CNAME を `alb_dns_name` へ向ける
+4. `infra/terraform.tfvars` に `qdrant_url` と必要なら `qdrant_api_key` を設定
+5. `terraform apply`
+6. 出力された `acm_validation_records` を Cloudflare に追加
+7. 証明書の検証完了後に `terraform apply` を再実行
+8. Cloudflare の本番 CNAME を `alb_dns_name` へ向ける

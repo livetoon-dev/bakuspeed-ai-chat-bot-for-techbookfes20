@@ -25,3 +25,17 @@ resource "aws_secretsmanager_secret_version" "openai_api_key" {
   secret_id     = aws_secretsmanager_secret.openai_api_key.id
   secret_string = var.openai_api_key
 }
+
+resource "aws_secretsmanager_secret" "qdrant_api_key" {
+  name                    = "${local.name_prefix}/qdrant-api-key"
+  recovery_window_in_days = 0
+
+  tags = merge(local.common_tags, {
+    Name = "${local.name_prefix}-qdrant-api-key"
+  })
+}
+
+resource "aws_secretsmanager_secret_version" "qdrant_api_key" {
+  secret_id     = aws_secretsmanager_secret.qdrant_api_key.id
+  secret_string = var.qdrant_api_key
+}

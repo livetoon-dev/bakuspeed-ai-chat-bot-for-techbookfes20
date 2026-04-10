@@ -59,6 +59,47 @@ class Settings(BaseSettings):
         default=None,
         validation_alias=AliasChoices("DATABASE_SSL_CA", "TIDB_SSL_CA"),
     )
+    qdrant_url: str = Field(validation_alias="QDRANT_URL")
+    qdrant_api_key: Optional[str] = Field(
+        default=None, validation_alias="QDRANT_API_KEY"
+    )
+    qdrant_collection: str = Field(
+        default="rag_documents", validation_alias="QDRANT_COLLECTION"
+    )
+    qdrant_timeout_seconds: float = Field(
+        default=10.0, validation_alias="QDRANT_TIMEOUT_SECONDS"
+    )
+    embedding_model_name: str = Field(
+        default="cl-nagoya/ruri-v3-310m", validation_alias="EMBEDDING_MODEL_NAME"
+    )
+    embedding_model_path: Path = Field(
+        default=BASE_DIR / "TorchModel" / "Embedding" / "ruri_v3_sentence_embedding.pt",
+        validation_alias="EMBEDDING_MODEL_PATH",
+    )
+    embedding_tokenizer_path: Path = Field(
+        default=BASE_DIR / "TorchModel" / "Embedding" / "tokenizer.json",
+        validation_alias="EMBEDDING_TOKENIZER_PATH",
+    )
+    embedding_device: str = Field(default="cpu", validation_alias="EMBEDDING_DEVICE")
+    embedding_batch_size: int = Field(
+        default=4, validation_alias="EMBEDDING_BATCH_SIZE"
+    )
+    embedding_max_seq_length: int = Field(
+        default=8192, validation_alias="EMBEDDING_MAX_SEQ_LENGTH"
+    )
+    hf_home: str = Field(default="/app/.cache/huggingface", validation_alias="HF_HOME")
+    rag_similarity_threshold: float = Field(
+        default=0.85, validation_alias="RAG_SIMILARITY_THRESHOLD"
+    )
+    rag_search_limit: int = Field(default=6, validation_alias="RAG_SEARCH_LIMIT")
+    rag_max_hints: int = Field(default=4, validation_alias="RAG_MAX_HINTS")
+    rag_chunk_soft_limit: int = Field(
+        default=1000, validation_alias="RAG_CHUNK_SOFT_LIMIT"
+    )
+    rag_chunk_hard_limit: int = Field(
+        default=1500, validation_alias="RAG_CHUNK_HARD_LIMIT"
+    )
+    rag_chunk_overlap: int = Field(default=150, validation_alias="RAG_CHUNK_OVERLAP")
 
     @property
     def frontend_dist_dir(self) -> Path:

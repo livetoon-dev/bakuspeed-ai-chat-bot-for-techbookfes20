@@ -3,14 +3,16 @@ project_name  = "bakuspeed-ai-chat-bot"
 environment   = "prod"
 hostname      = "techbook-fes-26-chatbot.livetoon.net"
 container_port = 8000
-ecs_cpu       = 256
-ecs_memory    = 512
+ecs_cpu       = 1024
+ecs_memory    = 4096
 desired_count = 1
 
 database_url    = "mysql+asyncmy://user:password@tidb.example.com:4000/bakuspeed_ai_chat_bot"
 openai_api_key  = "replace-me"
 openai_base_url = "https://api.cerebras.ai/v1"
 openai_model    = "gpt-oss-120b"
+qdrant_url      = "https://your-managed-qdrant.example.com:6333"
+qdrant_api_key  = ""
 
 tags = {
   Owner = "livetoon"

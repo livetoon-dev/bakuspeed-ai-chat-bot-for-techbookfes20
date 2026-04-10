@@ -10,7 +10,9 @@ COPY frontend/ ./
 RUN npm run build
 
 
-FROM python:3.9-slim AS runtime
+FROM python:3.11-slim AS runtime
+
+ARG TORCH_VERSION=2.6.0
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -27,7 +29,13 @@ RUN pip install --no-cache-dir uv
 COPY pyproject.toml README.md alembic.ini main.py ./
 COPY app ./app
 COPY alembic ./alembic
+COPY TorchModel ./TorchModel
 COPY --from=frontend-builder /build/frontend/dist ./frontend/dist
+
+RUN pip install --no-cache-dir \
+    --index-url https://download.pytorch.org/whl/cpu \
+    --extra-index-url https://pypi.org/simple \
+    "torch==${TORCH_VERSION}"
 
 RUN uv pip install --system -e .
 

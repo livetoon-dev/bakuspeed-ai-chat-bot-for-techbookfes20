@@ -70,10 +70,34 @@ variable "openai_model" {
   default     = "gpt-oss-120b"
 }
 
+variable "openai_reasoning_effort" {
+  description = "Reasoning effort passed to the OpenAI-compatible API"
+  type        = string
+  default     = "low"
+}
+
+variable "qdrant_url" {
+  description = "Managed Qdrant endpoint URL"
+  type        = string
+}
+
+variable "qdrant_api_key" {
+  description = "Managed Qdrant API key stored in Secrets Manager"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
 variable "alb_idle_timeout_seconds" {
   description = "ALB idle timeout to keep websocket connections open longer"
   type        = number
   default     = 300
+}
+
+variable "ecs_health_check_grace_period_seconds" {
+  description = "Grace period before ALB health checks count against new ECS tasks"
+  type        = number
+  default     = 900
 }
 
 variable "tags" {

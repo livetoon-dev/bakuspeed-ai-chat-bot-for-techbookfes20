@@ -19,7 +19,7 @@ from app.services.chat_sessions import (
     get_chat_session,
     list_chat_messages,
 )
-from app.services.llm import llm_service
+from app.services.chat_runtime import generate_assistant_response
 
 
 router = APIRouter(tags=["chat"])
@@ -85,30 +85,29 @@ async def chat_websocket(websocket: WebSocket, chat_session_id: str) -> None:
             )
             messages = await list_chat_messages(session, chat_session_id)
 
-        assistant_parts: list[str] = []
         try:
-            async for chunk in llm_service.stream_chat_response(messages):
-                assistant_parts.append(chunk)
-                await websocket.send_json(
+            assistant_response = await generate_assistant_response(
+                list(messages),
+                on_chunk=lambda chunk: websocket.send_json(
                     AssistantChunkEvent(content=chunk).model_dump(mode="json")
-                )
+                ),
+            )
         except Exception as exc:
             logger.exception("Assistant response generation failed")
             await _send_error(websocket, f"Assistant response generation failed: {exc}")
             continue
-
-        assistant_content = "".join(assistant_parts).strip()
-        if not assistant_content:
-            assistant_content = "The assistant returned an empty response."
 
         async with session_context() as session:
             await create_chat_message(
                 session,
                 chat_session_id=chat_session_id,
                 role="assistant",
-                content=assistant_content,
+                content=assistant_response.content,
             )
 
         await websocket.send_json(
-            AssistantDoneEvent(content=assistant_content).model_dump(mode="json")
+            AssistantDoneEvent(
+                content=assistant_response.content,
+                timings=assistant_response.timings,
+            ).model_dump(mode="json")
         )
