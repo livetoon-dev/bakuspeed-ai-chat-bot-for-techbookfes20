@@ -11,6 +11,10 @@ database_url    = "mysql+asyncmy://user:password@tidb.example.com:4000/bakuspeed
 openai_api_key  = "replace-me"
 openai_base_url = "https://api.cerebras.ai/v1"
 openai_model    = "gpt-oss-120b"
+datadog_api_key = ""
+datadog_site    = "ap1.datadoghq.com"
+datadog_llmobs_enabled = true
+datadog_llmobs_ml_app  = "bakuspeed-ai-chat-bot"
 qdrant_url      = "https://your-managed-qdrant.example.com:6333"
 qdrant_api_key  = ""
 

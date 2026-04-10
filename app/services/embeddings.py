@@ -9,6 +9,7 @@ import torch.nn.functional as F
 from tokenizers import Tokenizer
 
 from app.core.config import get_settings
+from app.services.llm_observability import annotate_span, embedding_span
 
 
 QUERY_PREFIX = "検索クエリ: "
@@ -32,19 +33,23 @@ class EmbeddingService:
     async def warmup(self) -> None:
         await self.embed_queries(["RAG warmup"])
 
-    async def embed_queries(self, queries: list[str]) -> list[list[float]]:
+    async def embed_queries(
+        self, queries: list[str], *, session_id: str | None = None
+    ) -> list[list[float]]:
         prefixed = [
             f"{QUERY_PREFIX}{query.strip()}" for query in queries if query.strip()
         ]
-        return await self._encode_queries(prefixed)
+        return await self._encode_queries(prefixed, session_id=session_id)
 
-    async def embed_documents(self, documents: list[str]) -> list[list[float]]:
+    async def embed_documents(
+        self, documents: list[str], *, session_id: str | None = None
+    ) -> list[list[float]]:
         prefixed = [
             f"{DOCUMENT_PREFIX}{document.strip()}"
             for document in documents
             if document.strip()
         ]
-        return await self._encode(prefixed)
+        return await self._encode(prefixed, session_id=session_id, kind="document")
 
     async def _ensure_assets_loaded(self) -> None:
         if self._model is not None and self._tokenizer is not None:
@@ -74,7 +79,9 @@ class EmbeddingService:
             raise RuntimeError("Embedding assets are not loaded.")
         return self._model, self._tokenizer
 
-    async def _encode_queries(self, texts: list[str]) -> list[list[float]]:
+    async def _encode_queries(
+        self, texts: list[str], *, session_id: str | None = None
+    ) -> list[list[float]]:
         if not texts:
             return []
 
@@ -94,7 +101,9 @@ class EmbeddingService:
                 results[index] = cached.copy()
 
         if missing_texts:
-            encoded_vectors = await self._encode(missing_texts)
+            encoded_vectors = await self._encode(
+                missing_texts, session_id=session_id, kind="query"
+            )
 
             async with self._query_cache_lock:
                 for text, vector in zip(missing_texts, encoded_vectors):
@@ -108,14 +117,41 @@ class EmbeddingService:
 
         return [vector if vector is not None else [] for vector in results]
 
-    async def _encode(self, texts: list[str]) -> list[list[float]]:
+    async def _encode(
+        self, texts: list[str], *, session_id: str | None = None, kind: str
+    ) -> list[list[float]]:
         if not texts:
             return []
 
         await self._ensure_assets_loaded()
         model, tokenizer = self._get_loaded_assets()
-        async with self._encode_semaphore:
-            return await asyncio.to_thread(self._encode_sync, model, tokenizer, texts)
+
+        with embedding_span(
+            name=f"ruri_torchscript_{kind}_embedding",
+            session_id=session_id,
+            model_name=self._settings.embedding_model_name,
+            model_provider="custom_torchscript",
+        ) as span:
+            async with self._encode_semaphore:
+                vectors = await asyncio.to_thread(
+                    self._encode_sync, model, tokenizer, texts
+                )
+
+            annotate_span(
+                span,
+                input_data=texts,
+                metadata={
+                    "embedding_kind": kind,
+                    "dimension": len(vectors[0]) if vectors else 0,
+                },
+                metrics={
+                    "input_count": len(texts),
+                },
+                tags={
+                    "embedding_kind": kind,
+                },
+            )
+            return vectors
 
     def _encode_sync(
         self, model: torch.jit.ScriptModule, tokenizer: Tokenizer, texts: list[str]

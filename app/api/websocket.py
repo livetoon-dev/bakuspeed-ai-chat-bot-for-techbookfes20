@@ -88,6 +88,7 @@ async def chat_websocket(websocket: WebSocket, chat_session_id: str) -> None:
         try:
             assistant_response = await generate_assistant_response(
                 list(messages),
+                session_id=chat_session_id,
                 on_chunk=lambda chunk: websocket.send_json(
                     AssistantChunkEvent(content=chunk).model_dump(mode="json")
                 ),

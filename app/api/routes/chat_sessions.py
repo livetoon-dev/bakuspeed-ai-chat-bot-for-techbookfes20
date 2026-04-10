@@ -64,7 +64,9 @@ async def create_chat_message_route(
         )
         messages = await list_chat_messages(session, chat_session_id)
 
-    assistant_response = await generate_assistant_response(list(messages))
+    assistant_response = await generate_assistant_response(
+        list(messages), session_id=chat_session_id
+    )
 
     async with session_context() as session:
         assistant_message = await create_chat_message(

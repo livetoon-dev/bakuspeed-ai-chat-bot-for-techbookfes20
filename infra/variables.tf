@@ -88,6 +88,31 @@ variable "qdrant_api_key" {
   default     = ""
 }
 
+variable "datadog_api_key" {
+  description = "Datadog API key for agentless LLM Observability"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "datadog_site" {
+  description = "Datadog site for agentless LLM Observability"
+  type        = string
+  default     = "ap1.datadoghq.com"
+}
+
+variable "datadog_llmobs_enabled" {
+  description = "Enable Datadog LLM Observability instrumentation"
+  type        = bool
+  default     = false
+}
+
+variable "datadog_llmobs_ml_app" {
+  description = "Datadog LLM Observability application name"
+  type        = string
+  default     = "bakuspeed-ai-chat-bot"
+}
+
 variable "alb_idle_timeout_seconds" {
   description = "ALB idle timeout to keep websocket connections open longer"
   type        = number

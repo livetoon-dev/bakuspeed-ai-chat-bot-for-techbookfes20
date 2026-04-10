@@ -65,6 +65,30 @@ resource "aws_ecs_task_definition" "app" {
           value = var.openai_reasoning_effort
         },
         {
+          name  = "DD_LLMOBS_ENABLED"
+          value = var.datadog_llmobs_enabled ? "1" : "0"
+        },
+        {
+          name  = "DD_LLMOBS_ML_APP"
+          value = var.datadog_llmobs_ml_app
+        },
+        {
+          name  = "DD_LLMOBS_AGENTLESS_ENABLED"
+          value = "1"
+        },
+        {
+          name  = "DD_SITE"
+          value = var.datadog_site
+        },
+        {
+          name  = "DD_ENV"
+          value = var.environment
+        },
+        {
+          name  = "DD_SERVICE"
+          value = local.name_prefix
+        },
+        {
           name  = "QDRANT_URL"
           value = var.qdrant_url
         }
@@ -81,6 +105,10 @@ resource "aws_ecs_task_definition" "app" {
         {
           name      = "QDRANT_API_KEY"
           valueFrom = aws_secretsmanager_secret.qdrant_api_key.arn
+        },
+        {
+          name      = "DD_API_KEY"
+          valueFrom = aws_secretsmanager_secret.datadog_api_key.arn
         }
       ]
       logConfiguration = {

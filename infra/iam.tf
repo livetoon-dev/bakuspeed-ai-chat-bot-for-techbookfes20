@@ -28,6 +28,7 @@ data "aws_iam_policy_document" "ecs_task_execution_secrets" {
       aws_secretsmanager_secret.database_url.arn,
       aws_secretsmanager_secret.openai_api_key.arn,
       aws_secretsmanager_secret.qdrant_api_key.arn,
+      aws_secretsmanager_secret.datadog_api_key.arn,
     ]
   }
 }
